@@ -1,0 +1,13 @@
+# dependencies (used only for CI / screenshots, never shipped)
+node_modules/
+.playwright/
+.cache/
+
+# OS / editor
+.DS_Store
+*.log
+.idea/
+.vscode/
+
+# local scratch
+*.tmp
