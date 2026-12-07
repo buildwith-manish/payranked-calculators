@@ -89,15 +89,21 @@ Source: statutory 6.2 % + 1.45 %.
 
 ### 3.6 Take-home and money left (monthly)
 ```
+grossMonthly = round(income / 12)
 takeHomeMonthly = round((income − fedTax − fica) / 12)
+taxMonthly = grossMonthly − takeHomeMonthly
 moneyLeftAfterTax = takeHomeMonthly − rent − daycare
 ```
 
+> **Note on `taxMonthly`:** `grossMonthly − takeHomeMonthly` matches the video's on-screen hook frame (`−$794` for Washington) and narration (`p2-11`: *"Before tax, this family shows $1,110 left. Taxes alone take $794 of that."*), and guarantees the four displayed rounded monthly bands always sum exactly to `grossMonthly` (`rent + daycare + taxMonthly + moneyLeftAfterTax = grossMonthly`, differing from `round((fedTax + fica)/12)` by at most $1 from rounding). Annual `fedTax` and `fica` remain shown verbatim in the tax breakdown line.
+
 ### 3.7 Basis toggle (gross vs after-tax)
 - **After-tax (default):** the slab shows the tax band; `moneyLeft = moneyLeftAfterTax` (above).
-- **Gross (before tax):** the tax band is hidden; `moneyLeft = round(income/12) − rent − daycare`. This is the video's "before tax" framing (e.g. Washington $1,110). 
+- **Gross (before tax):** the tax band is hidden; `moneyLeft = grossMonthly − rent − daycare`. This is the video's "before tax" framing (e.g. Washington $1,110). 
 
 Only the *display* of the tax band and the money-left figure change; the income-needed headline never changes (it is always gross-based — see §4).
+
+> **Upper bracket scope:** Per the `Assumptions and sources` sheet (row 15), the four brackets cover **taxable income below $403,550** (annual gross income up to ~$435,750 with the $32,200 standard deduction). The calculator config sets `income` max to `$435,000` so every validated input stays strictly within the documented source brackets.
 
 ---
 
@@ -120,11 +126,13 @@ A single column whose full height is **monthly gross income** (`income / 12`), p
 | Band | Colour role | Value (monthly) |
 |---|---|---|
 | Rent | `rent` (blue `#0A84FF`) | `rent` |
-| Daycare | `daycare` (coral `#FF6659`) | `daycare` |
-| Tax | `tax` (violet-grey `#7675BD`) | `(fedTax + fica) / 12` |
+| Daycare | `daycare` (coral `#FF6639`, from `mixHex('#FF9F0A', '#FF375F', 0.55)`) | `daycare` |
+| Tax | `tax` (violet-grey `#7675BD`, from `mixHex('#5E5CE6', '#8E8E93', 0.5)`) | `grossMonthly − takeHomeMonthly` |
 | Left | `left` (green `#3DF0A8`) | `moneyLeft` (after-tax or gross per §3.7) |
 
-Bands animate in with a spring on load and re-animate smoothly on every input change; numbers roll digit-by-digit. If `moneyLeft` is negative the green sliver collapses and the card shows "short by $X".
+*(Note: an earlier draft of this table wrote `#FF6659` for daycare; verified directly against `payranked-video4/src/lookdev/palette.ts` `makePalette(midnight)`, `10 + (95 − 10) × 0.55 = 56.75 → 57 = 0x39`, so `#FF6639` is exact.)*
+
+Bands animate in with a spring on load and re-animate smoothly on every input change; numbers roll digit-by-digit. If `moneyLeft` is negative the green sliver collapses and the card shows "short by $X". If a refundable child tax credit exceeds payroll tax (`taxMonthly < 0`), the tax band collapses and displays the net monthly refund.
 
 ---
 
@@ -153,6 +161,25 @@ The formula above was implemented independently and checked against `payranked-v
 - **Full tax chain** (federal tax, FICA, take-home, money-left) matches `final_table.json` for **all 10 cities**, including the negative-federal-tax (refund) cases — Houston −1,876, Chicago −861, Philadelphia −856, Miami −262, Dallas −216. Max absolute deviation: **$0**.
 
 Sample hand-check (Washington): income 93,019 → taxable 60,819 → fedBefore 6,802.28 → non-refundable 4,400 → refundable 0 → fedTax 2,402; fica = round(93,019 × 0.0765) = 7,116; take-home = round((93,019 − 2,402 − 7,116)/12) = 6,958; money left = 6,958 − 2,168 − 4,474 = **316** ✓. Income needed = (2,168 + 4,474) × 24 = 159,408 → **159,400** ✓.
+
+### Full 10-city source reference (`Cities` sheet & `data/final_table.json`)
+
+| City | Income / yr | Rent / mo | Daycare / mo (center) | Fed tax / yr | FICA / yr | Take-home / mo | Tax band / mo | Left (after tax) | Left (before tax) | Income needed (50% gross) |
+|---|---:|---:|---:|---:|---:|---:|---:|---:|---:|---:|
+| Washington | $93,019 | $2,168 | $4,474 | $2,402 | $7,116 | $6,958 | $794 | $316 | $1,110 | $159,400 |
+| New York | $73,335 | $1,932 | $2,833 | $40 | $5,610 | $5,640 | $471 | $875 | $1,346 | $114,400 |
+| Los Angeles | $78,809 | $2,170 | $2,444 | $697 | $6,029 | $6,007 | $560 | $1,393 | $1,953 | $110,700 |
+| Phoenix | $74,865 | $1,836 | $2,433 | $224 | $5,727 | $5,743 | $496 | $1,474 | $1,970 | $102,500 |
+| Chicago | $65,825 | $1,620 | $2,370 | −$861 | $5,036 | $5,138 | $347 | $1,148 | $1,495 | $95,800 |
+| Miami | $70,815 | $2,151 | $1,799 | −$262 | $5,417 | $5,472 | $429 | $1,522 | $1,951 | $94,800 |
+| Philadelphia | $65,867 | $1,638 | $2,308 | −$856 | $5,039 | $5,140 | $349 | $1,194 | $1,543 | $94,700 |
+| Atlanta | $74,592 | $1,813 | $1,947 | $191 | $5,706 | $5,725 | $491 | $1,965 | $2,456 | $90,200 |
+| Dallas | $71,198 | $1,744 | $1,871 | −$216 | $5,447 | $5,497 | $436 | $1,882 | $2,318 | $86,800 |
+| Houston | $57,365 | $1,550 | $1,784 | −$1,876 | $4,388 | $4,571 | $209 | $1,237 | $1,446 | $80,000 |
+
+### Exact script promise (`scripts/lines.csv`, scene `calculator`, line `p3-12`)
+
+> *"Drop your city in the comments, and tell me what the calculator gave you. I put the numbers from this video into a free calculator. Pick your city or type your own income, rent, and daycare, and see what's actually left. Link's in the description and pinned."*
 
 ---
 
