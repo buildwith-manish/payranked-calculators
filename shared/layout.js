@@ -20,7 +20,7 @@ import {
   roundHalfAway,
 } from './engine.js';
 import { DigitRoller, SlabColumn } from './slab.js';
-import { buildShareText, resolveLocation, wireCopyButton } from './share.js';
+import { buildShareText, resolveLocation, wireCopyAndOpenLink, wireCopyButton } from './share.js';
 import { prefersReducedMotion } from './tokens.js';
 
 const SVG_NS = 'http://www.w3.org/2000/svg';
@@ -1029,9 +1029,25 @@ export const renderCalculator = (root, config) => {
   shareTitle.id = 'share-heading';
   shareTitle.className = 'panel-heading';
   shareTitle.textContent = 'Share your result';
+  const resolvedCommentUrl = isSafeHttpUrl(config.commentUrl)
+    ? config.commentUrl.trim()
+    : (isSafeHttpUrl(config.videoUrl)
+      ? (config.videoUrl.trim().includes('#') ? config.videoUrl.trim() : `${config.videoUrl.trim()}#comments`)
+      : '');
+  const hasCommentLink = Boolean(resolvedCommentUrl);
+  const templateIncludesLink = /\{shareUrl\}|https?:\/\//i.test(String(config.resultShareTemplate || ''));
+
   const shareSub = document.createElement('p');
   shareSub.className = 'panel-sub';
-  shareSub.textContent = 'Plain text, ready to drop in the comments.';
+  if (hasCommentLink) {
+    shareSub.textContent = templateIncludesLink
+      ? 'Tap once to copy and jump straight to the comment section — then paste.'
+      : 'Plain text with no link inside (so YouTube won\u2019t filter your reply). Tap to copy and jump straight to the comments.';
+  } else {
+    shareSub.textContent = templateIncludesLink
+      ? 'Plain text, ready to drop in the comments.'
+      : 'Plain text with no link inside — ready to paste into the YouTube comments.';
+  }
   shareTitleWrap.append(shareTitle, shareSub);
 
   const shareCharsEl = document.createElement('span');
@@ -1048,10 +1064,42 @@ export const renderCalculator = (root, config) => {
   const shareActions = document.createElement('div');
   shareActions.className = 'share-actions';
 
+  const shareButtons = document.createElement('div');
+  shareButtons.className = 'share-btn-row';
+
+  const copyStatusSr = document.createElement('span');
+  copyStatusSr.className = 'sr-only';
+  copyStatusSr.setAttribute('role', 'status');
+  copyStatusSr.setAttribute('aria-live', 'polite');
+
+  if (hasCommentLink) {
+    const commentLink = document.createElement('a');
+    commentLink.id = 'comment-share-btn';
+    commentLink.className = 'copy-btn comment-link-btn';
+    commentLink.href = resolvedCommentUrl;
+    commentLink.target = '_blank';
+    commentLink.rel = 'noopener noreferrer';
+    commentLink.dataset.copyState = 'idle';
+
+    const iconMsg = createSvgIcon(
+      ['M21 15a2 2 0 0 1-2 2H7l-4 4V5a2 2 0 0 1 2-2h14a2 2 0 0 1 2 2z'],
+      'icon-copy',
+    );
+    const iconDone = createSvgIcon(['M20 6L9 17l-5-5'], 'icon-check');
+    const cLabel = document.createElement('span');
+    cLabel.dataset.copyLabel = 'true';
+    cLabel.textContent = config.commentButtonLabel || 'Copy & open comments';
+    const iconExt = createSvgIcon(['M7 17L17 7', 'M7 7h10v10'], 'icon-ext');
+    commentLink.append(iconMsg, iconDone, cLabel, iconExt);
+
+    wireCopyAndOpenLink(commentLink, () => state.latestShareText, copyStatusSr, { durationMs: 2600 });
+    shareButtons.appendChild(commentLink);
+  }
+
   const copyBtn = document.createElement('button');
   copyBtn.type = 'button';
   copyBtn.id = 'copy-result-btn';
-  copyBtn.className = 'copy-btn';
+  copyBtn.className = hasCommentLink ? 'copy-btn copy-btn--secondary' : 'copy-btn';
   copyBtn.dataset.copyState = 'idle';
 
   const iconCopy = createSvgIcon(
@@ -1061,19 +1109,18 @@ export const renderCalculator = (root, config) => {
   const iconCheck = createSvgIcon(['M20 6L9 17l-5-5'], 'icon-check');
   const copyLabel = document.createElement('span');
   copyLabel.dataset.copyLabel = 'true';
-  copyLabel.textContent = 'Copy';
+  copyLabel.textContent = hasCommentLink ? 'Copy only' : 'Copy comment';
   copyBtn.append(iconCopy, iconCheck, copyLabel);
+
+  shareButtons.appendChild(copyBtn);
 
   const sharePrivacy = document.createElement('p');
   sharePrivacy.className = 'share-privacy';
-  sharePrivacy.textContent = 'Runs in your browser only. Nothing is sent or stored.';
+  sharePrivacy.textContent = hasCommentLink
+    ? 'Opens the video\u2019s comment section — YouTube doesn\u2019t allow auto-typing, so just tap Paste. Nothing is stored.'
+    : 'Runs in your browser only. Nothing is sent or stored.';
 
-  const copyStatusSr = document.createElement('span');
-  copyStatusSr.className = 'sr-only';
-  copyStatusSr.setAttribute('role', 'status');
-  copyStatusSr.setAttribute('aria-live', 'polite');
-
-  shareActions.append(copyBtn, sharePrivacy);
+  shareActions.append(shareButtons, sharePrivacy);
   sharePanel.append(shareHead, sharePreview, shareActions, copyStatusSr);
   resultsStack.appendChild(sharePanel);
 

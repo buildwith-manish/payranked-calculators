@@ -1598,13 +1598,19 @@ textarea {
 
 .share-head {
   display: flex;
-  align-items: baseline;
+  align-items: flex-start;
   justify-content: space-between;
-  gap: 0.5rem;
-  flex-wrap: wrap;
+  gap: 0.75rem;
+}
+
+.share-head > :first-child {
+  min-width: 0;
 }
 
 .share-chars {
+  flex-shrink: 0;
+  white-space: nowrap;
+  padding-top: 0.2rem;
   font-size: 0.78rem;
   font-weight: 500;
   color: var(--ink-3);
@@ -2602,10 +2608,67 @@ button.rank-row:focus-visible {
   }
 }
 
-/* ---------- Non-breaking Share URL Visual Token ---------- */
+/* ---------- Non-breaking Share URL Visual Token & Comment Link CTA ---------- */
 
 .share-url-token {
   white-space: nowrap;
+}
+
+.share-btn-row {
+  display: flex;
+  align-items: center;
+  gap: 0.6rem;
+  flex-wrap: wrap;
+}
+
+.comment-link-btn {
+  text-decoration: none;
+}
+
+.comment-link-btn:hover {
+  color: var(--on-accent);
+  text-decoration: none;
+}
+
+.icon-ext {
+  width: 0.92rem;
+  height: 0.92rem;
+  opacity: 0.82;
+  flex-shrink: 0;
+}
+
+.copy-btn--secondary {
+  background: rgba(255, 255, 255, 0.06);
+  color: var(--ink);
+  border: 1px solid var(--hairline-strong);
+  box-shadow: none;
+  min-width: auto;
+  padding-inline: 1.05rem;
+}
+
+.copy-btn--secondary:hover {
+  background: rgba(255, 255, 255, 0.12);
+  border-color: rgba(255, 255, 255, 0.34);
+  color: var(--ink);
+  filter: none;
+}
+
+.copy-btn--secondary[data-copy-state="copied"] {
+  background: rgba(61, 240, 168, 0.16);
+  border-color: rgba(61, 240, 168, 0.56);
+  color: var(--text-left);
+}
+
+@media (max-width: 34rem) {
+  .share-btn-row {
+    width: 100%;
+    flex-direction: column;
+    align-items: stretch;
+  }
+  .share-btn-row .copy-btn {
+    width: 100%;
+    justify-content: center;
+  }
 }
 
 /* ---------- Sticky Compact Result Bar (Mobile & Tablet Portrait < 60rem) ---------- */

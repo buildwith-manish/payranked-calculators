@@ -75,6 +75,12 @@ for (const entry of manifest.calculators) {
   }
   assert(cfg.slug === entry.slug, `${entry.slug}: config.slug matches folder & manifest`);
   assert(typeof cfg.videoUrl === 'string', `${entry.slug}: videoUrl is a string`);
+  if (cfg.commentUrl !== undefined) {
+    assert(typeof cfg.commentUrl === 'string', `${entry.slug}: commentUrl is a string`);
+    if (cfg.commentUrl.trim().length > 0) {
+      assert(/^https:\/\//.test(cfg.commentUrl.trim()), `${entry.slug}: commentUrl starts with https://`);
+    }
+  }
   if (cfg.videoMethodologyUrl !== undefined) {
     assert(typeof cfg.videoMethodologyUrl === 'string', `${entry.slug}: videoMethodologyUrl is a string`);
   }
@@ -310,7 +316,7 @@ const shareCases = [
   {
     name: 'Preset Washington (after-tax)',
     text: buildShareText(incCfg, dcEv, { mode: 'preset', cityId: 'washington' }),
-    expectSub: ['In Washington,', 'rent ($2,168)', 'daycare ($4,474)', 'tax ($794)', '$316 left', '$159,400/yr', 'payranked.is-a.dev/income-needed'],
+    expectSub: ['In Washington,', 'rent ($2,168)', 'daycare ($4,474)', 'tax ($794)', '$316 left', '$159,400/yr'],
   },
   {
     name: 'Preset Washington (before-tax)',
@@ -342,12 +348,13 @@ const shareCases = [
 for (const sc of shareCases) {
   const noHtml = !/<[^>]+>/.test(sc.text);
   const noPlaceholders = !/\{[^}]+\}/.test(sc.text);
+  const noLink = !/(?:https?:\/\/|is-a\.dev|pages\.dev|\.com\/)/i.test(sc.text);
   const shortEnough = sc.text.length <= 280;
   const hasSubs = sc.expectSub.every((s) => sc.text.includes(s));
   assert(
-    noHtml && noPlaceholders && shortEnough && hasSubs,
-    `${sc.name} (${sc.text.length} chars): ${sc.text}`,
-    `noHtml=${noHtml} noPlaceholders=${noPlaceholders} len=${sc.text.length} hasSubs=${hasSubs}`,
+    noHtml && noPlaceholders && noLink && shortEnough && hasSubs,
+    `${sc.name} (${sc.text.length} chars, no link): ${sc.text}`,
+    `noHtml=${noHtml} noPlaceholders=${noPlaceholders} noLink=${noLink} len=${sc.text.length} hasSubs=${hasSubs}`,
   );
 }
 

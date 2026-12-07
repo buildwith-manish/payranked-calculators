@@ -234,3 +234,54 @@ export const wireCopyButton = (button, getText, statusEl, { durationMs = 2000 } 
     if (resetTimer) window.clearTimeout(resetTimer);
   };
 };
+
+/**
+ * Attach copy-on-click behavior to a native `<a target="_blank" rel="noopener noreferrer">`
+ * that opens a YouTube comment permalink (`?v=...&lc=...`).
+ * Intentionally does NOT preventDefault so mobile Universal Links / App Links open natively
+ * without triggering Safari/Chrome popup blockers.
+ */
+export const wireCopyAndOpenLink = (anchor, getText, statusEl, { durationMs = 2600 } = {}) => {
+  let resetTimer = null;
+  const labelEl = anchor.querySelector('[data-copy-label]') || anchor;
+  const defaultLabel = labelEl.textContent;
+
+  const setState = (state, srMessage) => {
+    anchor.dataset.copyState = state;
+    if (state === 'copied') {
+      labelEl.textContent = 'Copied! Paste in comments';
+    } else if (state === 'error') {
+      labelEl.textContent = 'Opened — copy text above';
+    } else {
+      labelEl.textContent = defaultLabel;
+    }
+    if (statusEl) {
+      statusEl.textContent = srMessage;
+    }
+  };
+
+  const handleClick = () => {
+    const text = getText();
+    if (resetTimer) window.clearTimeout(resetTimer);
+
+    // Fire clipboard copy immediately inside the synchronous user gesture while target="_blank" opens natively.
+    Promise.resolve(copyToClipboard(text)).then((res) => {
+      if (res.ok) {
+        setState('copied', 'Comment copied to clipboard. Opening comments — paste to post.');
+      } else {
+        setState('error', 'Opening comments. Select the text box above to copy manually.');
+      }
+      resetTimer = window.setTimeout(() => {
+        setState('idle', '');
+        resetTimer = null;
+      }, durationMs);
+    });
+  };
+
+  anchor.addEventListener('click', handleClick);
+
+  return () => {
+    anchor.removeEventListener('click', handleClick);
+    if (resetTimer) window.clearTimeout(resetTimer);
+  };
+};

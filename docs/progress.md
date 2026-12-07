@@ -62,8 +62,8 @@ All **10 video cities** match `payranked-video4/data/final_table.json` and `data
   - `incomeNeeded = round((1,850 + 2,200) × 24, −2) = round(97,200, −2) = $97,200/yr`
 - **Computed vs expected:** `$3,041/mo` left vs `$3,041/mo`, `$97,200/yr` needed vs `$97,200/yr` — **exact match**.
 - **On-screen heading:** `"Your Nashville numbers"` ✓
-- **Share text (165 chars):**
-  `In Nashville, after rent ($1,850), daycare ($2,200) and tax ($826), we'd have $3,041 left a month ($97,200/yr needed for 50% gross). payranked.is-a.dev/income-needed` ✓
+- **Share text (132 chars, link-free so YouTube won't spam-filter replies):**
+  `In Nashville, after rent ($1,850), daycare ($2,200) and tax ($826), we'd have $3,041 left a month ($97,200/yr needed for 50% gross).` ✓
 - **Bonus checks:**
   - DC all-renter honesty check (`$86,366` → **`−$129/mo`** short, `fedTax $1,604`, `fica $6,607`, green sliver collapsed) — **exact match**.
   - `"No city"` fallback mode → heading `"Your custom numbers"`, share text starts with `"With my numbers, ..."` (168 chars) — **exact match**.
@@ -140,5 +140,5 @@ No Cloudflare API token or Wrangler session exists in this sandbox, so deploymen
 3. **Once your domain is live, reply with the confirmed domain** and we will finish Step 7:
    - Update `siteDomain` in `calculators.json`
    - Update `shareUrl` in `calculators/income-needed/config.json` (and `_redirects` notes)
-   - Update `videoUrl` once the YouTube video is published
+   - Update `videoUrl` and `commentUrl` (`https://www.youtube.com/watch?v=VIDEO_ID&lc=COMMENT_ID`) once the YouTube video is published to activate **`Watch this video`** and **`Copy & open comments ↗`**
    - Re-run `npm test` and push the final Step 7 commit.

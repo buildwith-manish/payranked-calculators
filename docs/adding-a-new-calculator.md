@@ -32,6 +32,7 @@ Create a folder `/calculators/<topic-slug>/` and add `config.json` following the
   "eyebrow": "Housing",
   "videoTitle": "Renting vs Buying in 10 US Cities",
   "videoUrl": "",
+  "commentUrl": "",
   "hookLine": "Enter your income and housing costs to see what's left each month.",
   "basis": "gross",
   "formulaVersion": "v1",
@@ -94,7 +95,7 @@ Create a folder `/calculators/<topic-slug>/` and add `config.json` following the
     "basisBadge": "30% of gross pay",
     "suffix": "/yr"
   },
-  "resultShareTemplate": "{locationClause}, after housing ({rent}), {outcomePhrase} a month ({incomeNeeded}/yr needed for 30% gross). {shareUrl}",
+  "resultShareTemplate": "{locationClause}, after housing ({rent}), {outcomePhrase} a month ({incomeNeeded}/yr needed for 30% gross).",
   "disclaimer": "Estimates only — general information, not financial advice.",
   "sources": [
     {
@@ -117,7 +118,8 @@ Create a folder `/calculators/<topic-slug>/` and add `config.json` following the
 - **Sticky mobile result pill:** Automatically enabled on stacked viewports (`< 60rem` / `960px`) whenever the hero readout scrolls out of view.
 - **Progressive tax & credits (`formula.model: "progressive-tax-budget"`):** Copy the `formula` block from `/calculators/income-needed/config.json` and supply the video's exact standard deduction, bracket steps, credit caps, and payroll rate. Optionally map `inputMap.stateTaxPct` for a default-`0%` user-entered state/local effective tax estimate.
 - **Before-tax alternate share line:** Add `resultShareTemplateGross` if your config includes a tax toggle.
-- **Keep share text comment-friendly:** Plain text only (no HTML, no markdown), targeting **<= 280 characters**.
+- **Keep share text comment-friendly (no URL inside):** Plain text only (no HTML, no markdown), targeting **<= 280 characters**. Omit `{shareUrl}` from `resultShareTemplate` so YouTube doesn't spam-filter viewer comments containing links.
+- **Direct YouTube comment-section CTA (`commentUrl`):** Once you publish the video, pin a comment, click its timestamp on desktop to grab its permalink (`https://www.youtube.com/watch?v=VIDEO_ID&lc=COMMENT_ID`), and paste it into `commentUrl`. The share card automatically upgrades to show a primary **`Copy & open comments ↗`** button (copies text + opens the exact comment thread natively without popup-blocker issues) alongside a secondary **`Copy only`** button. (Falls back to `videoUrl#comments` if `videoUrl` is set without `commentUrl`.)
 
 > **Only touch `/shared/engine.js`** if a future video requires a brand-new mathematical model that neither `progressive-tax-budget` nor `simple-budget` can express. When adding a model, keep it 100% parameterised via `config.formula.params` — never hard-code video constants in `/shared/`.
 
