@@ -1,0 +1,9 @@
+# Cloudflare Pages routing rules
+# Placeholder: custom domain (e.g. payranked.is-a.dev or purchased domain)
+# will be attached in Cloudflare Pages dashboard in Step 7.
+# Do NOT hard-code an unconfirmed domain here until Step 7 is verified.
+
+# Short topic-slug URLs rewrite cleanly to each calculator folder
+# (matches share links like https://<domain>/income-needed)
+/income-needed   /calculators/income-needed/index.html   200
+/income-needed/  /calculators/income-needed/index.html   200
