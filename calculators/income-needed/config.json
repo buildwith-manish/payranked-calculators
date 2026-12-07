@@ -1,0 +1,263 @@
+{
+  "slug": "income-needed",
+  "title": "Income Needed & Money Left",
+  "eyebrow": "Childcare & Housing",
+  "videoTitle": "Two Kids in Daycare Cost More Than Rent in 9 of 10 US Cities",
+  "videoUrl": "",
+  "hookLine": "Pick one of the video's 10 cities, type your own city, or enter raw numbers to see what's actually left a month — and what you'd need to earn so rent plus daycare is half your gross paycheck.",
+  "basis": "gross",
+  "formulaVersion": "v1",
+  "asOfDate": "2026-12-05",
+  "shareUrl": "payranked.is-a.dev/income-needed",
+  "allowCustomCity": true,
+  "customCityLabel": "Or enter your own city (e.g. Nashville)",
+  "customCityFallback": "my numbers",
+  "quickFillLabel": "Quick-fill from the video's 10 cities",
+  "defaultCityId": "washington",
+  "comparisonCityId": "washington",
+  "inputs": [
+    {
+      "id": "income",
+      "label": "Annual gross household income",
+      "type": "number",
+      "default": 93019,
+      "min": 0,
+      "max": 435000,
+      "step": 1000,
+      "prefix": "$",
+      "suffix": "/yr",
+      "maxMessage": "Enter up to $435,000/yr — the video's tax brackets stop at $403,550 taxable income. Preview uses $435,000.",
+      "hint": "Before taxes. Video defaults use median income of renter households with a child under 6.",
+      "quickFillSource": "income"
+    },
+    {
+      "id": "rent",
+      "label": "Monthly rent",
+      "type": "number",
+      "default": 2168,
+      "min": 0,
+      "max": 25000,
+      "step": 50,
+      "prefix": "$",
+      "suffix": "/mo",
+      "hint": "Median gross rent from Census ACS 2025, or type your own rent or mortgage.",
+      "quickFillSource": "rent"
+    },
+    {
+      "id": "daycare",
+      "label": "Monthly daycare",
+      "type": "number",
+      "default": 4474,
+      "min": 0,
+      "max": 25000,
+      "step": 50,
+      "prefix": "$",
+      "suffix": "/mo",
+      "hint": "Video defaults cover an infant plus a preschooler in center care (2025 estimate). Always editable.",
+      "quickFillSource": "daycare"
+    },
+    {
+      "id": "kids",
+      "label": "Children for child tax credit",
+      "type": "stepper",
+      "default": 2,
+      "min": 0,
+      "max": 10,
+      "step": 1,
+      "hint": "Adjusts the federal child tax credit only ($2,200/child; up to $1,700 refundable). Does not alter daycare above."
+    },
+    {
+      "id": "afterTax",
+      "label": "Money-left basis",
+      "type": "toggle",
+      "default": true,
+      "onLabel": "After federal tax",
+      "offLabel": "Before tax (gross)",
+      "fullWidth": true,
+      "hint": "Toggles the tax band on what's left. The 50% income-needed headline always stays on gross pay."
+    }
+  ],
+  "cities": [
+    {
+      "id": "washington",
+      "name": "Washington",
+      "income": 93019,
+      "rent": 2168,
+      "daycare": 4474,
+      "note": "Video baseline (#1 worst left of 10): daycare runs double the rent (206%)."
+    },
+    {
+      "id": "new-york",
+      "name": "New York",
+      "income": 73335,
+      "rent": 1932,
+      "daycare": 2833,
+      "note": "All five NYC boroughs share one DOL NDCP estimate."
+    },
+    {
+      "id": "los-angeles",
+      "name": "Los Angeles",
+      "income": 78809,
+      "rent": 2170,
+      "daycare": 2444,
+      "note": "3rd priciest daycare of the 10, but 6th worst on money left because incomes run higher."
+    },
+    {
+      "id": "phoenix",
+      "name": "Phoenix",
+      "income": 74865,
+      "rent": 1836,
+      "daycare": 2433
+    },
+    {
+      "id": "chicago",
+      "name": "Chicago",
+      "income": 65825,
+      "rent": 1620,
+      "daycare": 2370
+    },
+    {
+      "id": "miami",
+      "name": "Miami",
+      "income": 70815,
+      "rent": 2151,
+      "daycare": 1799,
+      "note": "The only city in the video where two kids in daycare cost less than rent (84% of rent)."
+    },
+    {
+      "id": "philadelphia",
+      "name": "Philadelphia",
+      "income": 65867,
+      "rent": 1638,
+      "daycare": 2308,
+      "note": "Uses 2020 DOL prices inflated to 2025 (+24%) — Pennsylvania had no 2021–2022 NDCP values."
+    },
+    {
+      "id": "atlanta",
+      "name": "Atlanta",
+      "income": 74592,
+      "rent": 1813,
+      "daycare": 1947,
+      "note": "Most breathing room of the 10 video cities ($1,965/mo left after tax)."
+    },
+    {
+      "id": "dallas",
+      "name": "Dallas",
+      "income": 71198,
+      "rent": 1744,
+      "daycare": 1871
+    },
+    {
+      "id": "houston",
+      "name": "Houston",
+      "income": 57365,
+      "rent": 1550,
+      "daycare": 1784,
+      "note": "Cheapest daycare of the 10 ($1,784/mo), yet 5th worst on money left because incomes are lowest."
+    }
+  ],
+  "formula": {
+    "model": "progressive-tax-budget",
+    "params": {
+      "monthsPerYear": 12,
+      "standardDeduction": 32200,
+      "brackets": [
+        { "over": 0, "step": 0.1 },
+        { "over": 24800, "step": 0.02 },
+        { "over": 100800, "step": 0.1 },
+        { "over": 211400, "step": 0.02 }
+      ],
+      "ctcPerChild": 2200,
+      "actcPerChild": 1700,
+      "actcPhaseInThreshold": 2500,
+      "actcPhaseInRate": 0.15,
+      "payrollRate": 0.0765,
+      "targetCostShare": 0.5,
+      "incomeNeededRoundTo": 100,
+      "inputMap": {
+        "income": "income",
+        "rent": "rent",
+        "daycare": "daycare",
+        "kids": "kids",
+        "includeTax": "afterTax"
+      }
+    }
+  },
+  "outputFields": [
+    {
+      "id": "rent",
+      "label": "Rent",
+      "colour-role": "rent",
+      "detail": "Monthly housing cost"
+    },
+    {
+      "id": "daycare",
+      "label": "Daycare",
+      "colour-role": "daycare",
+      "detail": "Monthly childcare cost"
+    },
+    {
+      "id": "tax",
+      "label": "Tax",
+      "colour-role": "tax",
+      "detail": "Est. federal income + 7.65% payroll",
+      "refundLabel": "Tax (net refund)"
+    },
+    {
+      "id": "left",
+      "label": "Left",
+      "colour-role": "left",
+      "negativeLabel": "Shortfall"
+    }
+  ],
+  "primaryResult": {
+    "id": "moneyLeft",
+    "label": "left a month",
+    "negativeLabel": "short a month",
+    "colour-role": "left",
+    "prefix": "$"
+  },
+  "headlineMetric": {
+    "id": "incomeNeeded",
+    "label": "Income needed (50% line)",
+    "sublabel": "Annual pay where rent + daycare equals half of gross income. The 50% line is the video's assumption, not a rule.",
+    "basisBadge": "50% of gross pay",
+    "suffix": "/yr"
+  },
+  "resultShareTemplate": "{locationClause}, after rent ({rent}), daycare ({daycare}) and tax ({tax}), {outcomePhrase} a month ({incomeNeeded}/yr needed for 50% gross). {shareUrl}",
+  "resultShareTemplateGross": "{locationClause}, before tax, after rent ({rent}) and daycare ({daycare}), {outcomePhrase} a month ({incomeNeeded}/yr needed for 50% gross). {shareUrl}",
+  "assumptionsNote": "Model: married filing jointly, 2026 federal rules ($32,200 standard deduction, 7.65% employee payroll tax). Excludes state/local income tax, EITC, health insurance, food, and transport. Treat this as a ranking, not a personal budget.",
+  "disclaimer": "Estimates only — general information, not tax advice.",
+  "sources": [
+    {
+      "name": "Census ACS 2025 (1-year)",
+      "url": "https://www.census.gov/programs-surveys/acs",
+      "note": "Metro median gross rent & income growth"
+    },
+    {
+      "name": "Census PUMS Microdata (2024)",
+      "url": "https://www.census.gov/programs-surveys/acs/microdata.html",
+      "note": "Renter households with a child under 6, scaled to 2025"
+    },
+    {
+      "name": "DOL NDCP Childcare Prices",
+      "url": "https://www.dol.gov/agencies/wb/topics/ndcp",
+      "note": "County center care medians, 2022 (Phila. 2020), estimates"
+    },
+    {
+      "name": "BLS Day-Care CPI (CUUR0000SEEB03)",
+      "url": "https://www.bls.gov/cpi/",
+      "note": "Inflates NDCP prices to 2025 average"
+    },
+    {
+      "name": "IRS Rev. Proc. 2025-32",
+      "url": "https://www.irs.gov/pub/irs-drop/rev-proc-2025-32.pdf",
+      "note": "2026 MFJ standard deduction & tax brackets"
+    },
+    {
+      "name": "IRS Child Tax Credit",
+      "url": "https://www.irs.gov/credits-deductions/child-tax-credit",
+      "note": "$2,200/child ($1,700 refundable ACTC limit)"
+    }
+  ]
+}

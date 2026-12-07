@@ -1,0 +1,26 @@
+{
+  "siteName": "PayRanked Calculators",
+  "siteTagline": "Free, browser-only calculators built straight from the verified data in each PayRanked video. Pick a video city, name your own city, or type raw numbers.",
+  "siteDomain": "payranked.is-a.dev",
+  "calculators": [
+    {
+      "slug": "income-needed",
+      "title": "Income Needed & Money Left",
+      "eyebrow": "Childcare & Housing",
+      "summary": "See what's left each month after rent, daycare, and federal taxes — plus the gross salary needed so rent and daycare equal half your paycheck.",
+      "path": "/calculators/income-needed/",
+      "shortPath": "/income-needed",
+      "basis": "gross",
+      "formulaVersion": "v1",
+      "asOfDate": "2026-12-05",
+      "highlightStat": "$159,400",
+      "highlightLabel": "DC gross pay for the 50% line ($316/mo left)",
+      "previewShares": [
+        { "role": "rent", "share": 28 },
+        { "role": "daycare", "share": 58 },
+        { "role": "tax", "share": 10 },
+        { "role": "left", "share": 4 }
+      ]
+    }
+  ]
+}
