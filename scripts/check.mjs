@@ -11,7 +11,7 @@ import path from 'node:path';
 import { fileURLToPath } from 'node:url';
 
 import { BAND_ROLES, PALETTE, contrastRatio } from '../shared/tokens.js';
-import { evaluateCalculator, evaluateCity, getColourRole } from '../shared/engine.js';
+import { evaluateCalculator, evaluateCity, getColourRole, rankCities } from '../shared/engine.js';
 import { buildShareText, resolveLocation } from '../shared/share.js';
 
 const ROOT = path.resolve(path.dirname(fileURLToPath(import.meta.url)), '..');
@@ -75,6 +75,14 @@ for (const entry of manifest.calculators) {
   }
   assert(cfg.slug === entry.slug, `${entry.slug}: config.slug matches folder & manifest`);
   assert(typeof cfg.videoUrl === 'string', `${entry.slug}: videoUrl is a string`);
+  if (cfg.videoMethodologyUrl !== undefined) {
+    assert(typeof cfg.videoMethodologyUrl === 'string', `${entry.slug}: videoMethodologyUrl is a string`);
+  }
+  for (const flag of ['showCityRanking', 'showMathBreakdown', 'allowCityCompare']) {
+    if (cfg[flag] !== undefined) {
+      assert(typeof cfg[flag] === 'boolean', `${entry.slug}: ${flag} is boolean`);
+    }
+  }
   assert(cfg.basis === 'gross' || cfg.basis === 'after-tax', `${entry.slug}: basis is "gross" or "after-tax"`);
   assert(/^\d{4}-\d{2}-\d{2}$/.test(cfg.asOfDate), `${entry.slug}: asOfDate is YYYY-MM-DD`);
   assert(typeof cfg.allowCustomCity === 'boolean', `${entry.slug}: allowCustomCity is boolean`);
@@ -87,6 +95,14 @@ for (const entry of manifest.calculators) {
     assert(typeof inp.label === 'string' && inp.label.length > 0, `${entry.slug}: input "${inp.id}" has label`);
     if (inp.type !== 'toggle') {
       assert(typeof inp.min === 'number' && typeof inp.max === 'number' && inp.min <= inp.max, `${entry.slug}: input "${inp.id}" has valid min/max`);
+    }
+    if (inp.slider !== undefined) {
+      assert(
+        typeof inp.slider === 'object' && inp.slider !== null &&
+        typeof inp.slider.min === 'number' && typeof inp.slider.max === 'number' &&
+        inp.slider.min < inp.slider.max && inp.slider.step > 0,
+        `${entry.slug}: input "${inp.id}" slider config valid`,
+      );
     }
     if (inp.quickFillSource && Array.isArray(cfg.cities)) {
       const missing = cfg.cities.filter((c) => typeof c[inp.quickFillSource] !== 'number');
@@ -241,9 +257,52 @@ assert(kids0.outputs.daycare === 4474 && kids0.outputs.fedTaxAnnual === 6802, 'k
 const dcGross = evaluateCalculator(incCfg, { income: 93019, rent: 2168, daycare: 4474, kids: 2, afterTax: false });
 assert(dcGross.outputs.moneyLeft === 1110 && dcGross.outputs.incomeNeeded === 159400 && dcGross.outputs.tax === 0, 'before-tax toggle gives $1,110 left and keeps $159,400 gross income needed');
 
+// Bracket breakdown sums accurately to fedBeforeCredits (Washington & Nashville)
+const nashBracketSum = Math.round(customEval.outputs.bracketBreakdown.reduce((acc, b) => acc + b.tax, 0) * 100) / 100;
+assert(
+  nashBracketSum === customEval.outputs.fedBeforeCredits && customEval.outputs.bracketBreakdown.length === 2,
+  `Nashville bracket breakdown sums exactly to fedBeforeCredits ($${nashBracketSum} === $${customEval.outputs.fedBeforeCredits})`,
+);
+
+// Optional state & local tax % (default 0% leaves video numbers identical; 5% layers onto take-home cleanly)
+// Hand-check for Nashville $95k with 5% effective state tax:
+//   stateTaxAnnual = round(95000 * 0.05) = 4750
+//   takeHomeMonthly = round((95000 - 2640 - 7268 - 4750) / 12) = round(80342 / 12) = 6695
+//   taxMonthly = 7917 - 6695 = 1222
+//   moneyLeft = 6695 - 1850 - 2200 = 2645
+//   incomeNeeded stays 97200 (gross target unchanged!)
+const nashState5 = evaluateCalculator(incCfg, { income: '95000', rent: '1850', daycare: '2200', kids: '2', afterTax: true, stateTaxPct: '5' });
+assert(
+  nashState5.isValid &&
+  nashState5.outputs.stateTaxAnnual === 4750 &&
+  nashState5.outputs.takeHomeMonthly === 6695 &&
+  nashState5.outputs.tax === 1222 &&
+  nashState5.outputs.moneyLeft === 2645 &&
+  nashState5.outputs.incomeNeeded === 97200 &&
+  nashState5.outputs.rent + nashState5.outputs.daycare + nashState5.outputs.tax + nashState5.outputs.moneyLeft === nashState5.outputs.grossMonthly,
+  'optional stateTaxPct=5% matches hand-check ($2,645 left, $1,222 tax, gross target $97,200 unchanged, sum=gross)',
+  JSON.stringify({ state: nashState5.outputs.stateTaxAnnual, th: nashState5.outputs.takeHomeMonthly, tax: nashState5.outputs.tax, left: nashState5.outputs.moneyLeft }),
+);
+
+// State tax ignored in before-tax (gross) mode
+const nashStateGross = evaluateCalculator(incCfg, { income: '95000', rent: '1850', daycare: '2200', kids: '2', afterTax: false, stateTaxPct: '5' });
+assert(
+  nashStateGross.outputs.tax === 0 && nashStateGross.outputs.moneyLeft === 3867 && !nashStateGross.outputs.hasStateTax,
+  'stateTaxPct=5% is excluded in before-tax (gross) mode ($3,867 left)',
+);
+
+// Live city ranking helper returns all 10 cities sorted descending (Atlanta -> Washington)
+const rankedAfter = rankCities(incCfg, true);
+assert(
+  rankedAfter.length === 10 &&
+  rankedAfter[0].id === 'atlanta' && rankedAfter[0].moneyLeft === 1965 &&
+  rankedAfter[9].id === 'washington' && rankedAfter[9].moneyLeft === 316,
+  'rankCities(after-tax) orders 10 cities descending from Atlanta ($1,965) to Washington ($316)',
+);
+
 // Out-of-range & bad input validation never throws or produces NaN
-const badEval = evaluateCalculator(incCfg, { income: '600000', rent: '-50', daycare: '', kids: 'abc', afterTax: true });
-assert(!badEval.isValid && Object.keys(badEval.errors).length === 4 && Number.isFinite(badEval.outputs.moneyLeft), 'out-of-range/invalid inputs return inline messages with finite preview');
+const badEval = evaluateCalculator(incCfg, { income: '600000', rent: '-50', daycare: '', kids: 'abc', afterTax: true, stateTaxPct: '25' });
+assert(!badEval.isValid && Object.keys(badEval.errors).length === 5 && Number.isFinite(badEval.outputs.moneyLeft), 'out-of-range/invalid inputs return inline messages with finite preview');
 
 console.log('\n=== 7. Share Text & 3-Way City Input Checks ===');
 const dcEv = evaluateCity(incCfg, 'washington').result;
@@ -272,6 +331,11 @@ const shareCases = [
     name: 'Deficit wording (DC -$129)',
     text: buildShareText(incCfg, dcAllRenter, { mode: 'preset', cityId: 'washington', edited: true }),
     expectSub: ['In Washington,', "we'd be $129 short a month"],
+  },
+  {
+    name: 'Optional state tax 5% wording (Nashville)',
+    text: buildShareText(incCfg, nashState5, { mode: 'custom', customCity: 'Nashville' }),
+    expectSub: ['In Nashville,', 'tax ($1,222, incl. 5% state)', '$2,645 left', '$97,200/yr'],
   },
 ];
 

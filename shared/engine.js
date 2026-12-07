@@ -90,6 +90,10 @@ export const validateInputs = (config, rawValues) => {
 
     const parsed = parseNumericInput(raw);
     if (parsed.empty) {
+      if (def.optional) {
+        clean[def.id] = typeof def.emptyFallback === 'number' ? def.emptyFallback : Number(def.default ?? 0);
+        continue;
+      }
       errors[def.id] = `Enter a value between ${formatBound(def, def.min)} and ${formatBound(def, def.max)}.`;
       clean[def.id] = typeof def.emptyFallback === 'number' ? def.emptyFallback : Math.max(0, def.min ?? 0);
       continue;
@@ -179,13 +183,31 @@ const MODELS = {
     const daycare = Number(clean[map.daycare] ?? 0);
     const kids = Math.max(0, Number(clean[map.kids] ?? 0));
     const includeTax = map.includeTax ? Boolean(clean[map.includeTax]) : true;
+    const stateTaxPctRaw = map.stateTaxPct ? Math.max(0, Number(clean[map.stateTaxPct] ?? 0)) : 0;
+    const stateTaxPct = Math.round(stateTaxPctRaw * 100) / 100;
 
     const taxableIncome = Math.max(income - params.standardDeduction, 0);
 
     let fedBeforeCredits = 0;
-    for (const b of params.brackets) {
+    const bracketBreakdown = [];
+    let cumulativeRate = 0;
+    for (let i = 0; i < params.brackets.length; i += 1) {
+      const b = params.brackets[i];
+      const next = params.brackets[i + 1];
+      cumulativeRate += b.step;
       if (taxableIncome > b.over) {
         fedBeforeCredits += (taxableIncome - b.over) * b.step;
+        const sliceTop = next ? Math.min(taxableIncome, next.over) : taxableIncome;
+        const slice = Math.max(sliceTop - b.over, 0);
+        if (slice > 0) {
+          bracketBreakdown.push({
+            from: b.over,
+            to: sliceTop,
+            ratePct: Math.round(cumulativeRate * 10000) / 100,
+            slice: Math.round(slice * 100) / 100,
+            tax: Math.round(slice * cumulativeRate * 100) / 100,
+          });
+        }
       }
     }
 
@@ -197,10 +219,11 @@ const MODELS = {
 
     const fedTaxAnnual = roundHalfAway(fedBeforeCredits - nonRefundableCredit - refundableCredit);
     const ficaAnnual = roundHalfAway(income * params.payrollRate);
-    const totalTaxAnnual = fedTaxAnnual + ficaAnnual;
+    const stateTaxAnnual = stateTaxPct > 0 ? roundHalfAway(income * (stateTaxPct / 100)) : 0;
+    const totalTaxAnnual = fedTaxAnnual + ficaAnnual + stateTaxAnnual;
 
     const grossMonthly = roundHalfAway(income / monthsPerYear);
-    const takeHomeMonthly = roundHalfAway((income - fedTaxAnnual - ficaAnnual) / monthsPerYear);
+    const takeHomeMonthly = roundHalfAway((income - fedTaxAnnual - ficaAnnual - stateTaxAnnual) / monthsPerYear);
     const taxMonthlyAfterTax = grossMonthly - takeHomeMonthly;
     const taxMonthly = includeTax ? taxMonthlyAfterTax : 0;
 
@@ -235,16 +258,32 @@ const MODELS = {
       moneyLeftBeforeTax,
       grossMonthly,
       takeHomeMonthly,
+      standardDeduction: params.standardDeduction,
       taxableIncome: roundHalfAway(taxableIncome),
+      bracketBreakdown,
       fedBeforeCredits: Math.round(fedBeforeCredits * 100) / 100,
+      ctcPerChild: params.ctcPerChild,
+      actcPerChild: params.actcPerChild,
+      actcPhaseInThreshold: params.actcPhaseInThreshold,
+      actcPhaseInRate: params.actcPhaseInRate,
+      childCreditMax,
+      refundableCap,
+      earnedPhaseIn: Math.round(earnedPhaseIn * 100) / 100,
       nonRefundableCredit: Math.round(nonRefundableCredit * 100) / 100,
       refundableCredit: Math.round(refundableCredit * 100) / 100,
       fedTaxAnnual,
+      payrollRatePct: Math.round(params.payrollRate * 10000) / 100,
       ficaAnnual,
+      stateTaxPct,
+      stateTaxAnnual,
+      hasStateTax: includeTax && stateTaxPct > 0,
       totalTaxAnnual,
       hasFedRefund: fedTaxAnnual < 0,
       hasNetTaxRefund: includeTax && taxMonthly < 0,
       combinedCostsMonthly,
+      monthsPerYear,
+      targetCostShare: params.targetCostShare,
+      incomeNeededRoundTo: params.incomeNeededRoundTo,
       incomeNeededExact: roundHalfAway(incomeNeededExact),
       incomeNeeded,
       neededMultiple,
@@ -357,17 +396,44 @@ export const evaluateCity = (config, cityId, baseOverrides = undefined) => {
   };
 };
 
-/** Compute ranking position among config.cities[] (how many preset cities have LESS primary money left). */
-export const countCitiesBelow = (config, primaryValue, includeTax) => {
-  if (!Array.isArray(config?.cities) || config.cities.length === 0) return null;
+/** Return all preset cities evaluated at their video baseline (respecting tax basis), sorted highest moneyLeft first. */
+export const rankCities = (config, includeTax) => {
+  if (!Array.isArray(config?.cities) || config.cities.length === 0) return [];
   const taxInputId = config.formula?.params?.inputMap?.includeTax || config.formula?.params?.includeTaxInputId;
   const overrides = taxInputId ? { [taxInputId]: includeTax } : undefined;
-  let fewer = 0;
+  const rows = [];
   for (const city of config.cities) {
     const ev = evaluateCity(config, city.id, overrides);
-    if (ev && ev.result.outputs.moneyLeft < primaryValue) fewer += 1;
+    if (ev) {
+      rows.push({
+        id: city.id,
+        name: city.name,
+        moneyLeft: ev.result.outputs.moneyLeft,
+        incomeNeeded: ev.result.outputs.incomeNeeded ?? null,
+        outputs: ev.result.outputs,
+        city,
+      });
+    }
   }
-  return { fewer, total: config.cities.length };
+  rows.sort((a, b) => (b.moneyLeft - a.moneyLeft) || a.name.localeCompare(b.name));
+  return rows;
+};
+
+/** Compute ranking position among config.cities[] (how many preset cities have LESS primary money left). */
+export const countCitiesBelow = (config, primaryValue, includeTax) => {
+  const rows = rankCities(config, includeTax);
+  if (rows.length === 0) return null;
+  let fewer = 0;
+  for (const row of rows) {
+    if (row.moneyLeft < primaryValue) fewer += 1;
+  }
+  return { fewer, total: rows.length };
+};
+
+/** Format a percentage number concisely (e.g. 5 -> "5", 5.5 -> "5.5", 7.65 -> "7.65"). */
+export const formatRatePct = (n) => {
+  if (!Number.isFinite(n)) return '0';
+  return Number(n.toFixed(2)).toString();
 };
 
 /** Read a field's `colour-role` safely (supports both hyphenated schema key and camelCase). */

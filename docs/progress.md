@@ -20,12 +20,13 @@
 | Step 7 | Cloudflare Pages deploy & custom domain wiring | **Pending owner action** (no Cloudflare API token in environment — see instructions below) |
 | Step 8 | QA checks (CI check, contrast, formula checks, click & touch clipboard checks, custom-city check, responsive stills at 375/768/1024/1440 px) | Done |
 | Step 9 | `docs/adding-a-new-calculator.md` written | Done |
+| Upgrades (1, 3, 4) | Sticky mobile result bar (`< 60rem`), scrubbable range sliders, interactive 10-city live rank strip, `"Compare with"` city delta card, expandable `"Show the math"` drawer, optional user-entered `0%`-default state/local tax `%`, `"Watch this video"` / methodology timestamp wiring, non-breaking visual share URL | Done |
 
 ---
 
 ## Step 6 / 8 — Formula Verification Results
 
-All **10 video cities** match `payranked-video4/data/final_table.json` and `data/income_needed.json` with **$0 deviation** (`node scripts/check.mjs`: **217 passed, 0 failed**). Key 3 verification cases:
+All **10 video cities** match `payranked-video4/data/final_table.json` and `data/income_needed.json` with **$0 deviation** (`node scripts/check.mjs`: **233 passed, 0 failed**). Key 3 verification cases:
 
 ### 1. Washington (known video city — preset `washington`, after-tax, 2 kids)
 - **Inputs:** income `$93,019/yr`, rent `$2,168/mo`, daycare `$4,474/mo`, kids `2`
@@ -68,12 +69,16 @@ All **10 video cities** match `payranked-video4/data/final_table.json` and `data
   - `"No city"` fallback mode → heading `"Your custom numbers"`, share text starts with `"With my numbers, ..."` (168 chars) — **exact match**.
   - `kids = 0` leaves daycare unchanged (`$4,474`) and removes `$4,400` CTC (`fedTax $6,802`) — **exact match**.
   - Out-of-range typing (`600000` in income) does **not** block typing and displays plain inline warning clamping preview to `$435,000`.
+  - **Optional user-entered state/local tax (`stateTaxPct`, default `0%`):**
+    - At default `0%`, all 10 cities remain exact `$0` matches against the video data.
+    - At `5%` on Nashville (`$95,000 / $1,850 / $2,200 / 2 kids`): `stateTaxAnnual = $4,750/yr`, `takeHomeMonthly = $6,695/mo`, `tax = $1,222/mo`, `moneyLeft = $2,645/mo` (`$1,850 + $2,200 + $1,222 + $2,645 = $7,917` gross), `incomeNeeded` stays `$97,200/yr` (50% gross unchanged). Share text appends `incl. 5% state` (183 chars).
+    - Clearing the optional box to `""` cleanly evaluates to `0%` with no validation error; switching to before-tax mode dims the field and excludes it (`$3,867/mo`).
 
 ---
 
 ## Step 8 — QA Summary
 
-- **Static-site CI check (`node scripts/check.mjs`):** **217 passed, 0 failed** (wired to `.github/workflows/ci.yml`, runs in < 0.2 s, no Chromium needed in CI).
+- **Static-site CI check (`node scripts/check.mjs`):** **233 passed, 0 failed** (wired to `.github/workflows/ci.yml`, runs in < 0.2 s, no Chromium needed in CI).
 - **Headless Chromium console / network check:** **0 console errors, 0 page errors, 0 HTTP ≥ 400 responses, 0 external network requests** (all 6 loaded font faces served locally from `/shared/fonts/`).
 - **WCAG 2.1 contrast check:**
   - All backdrop text pairs (`ink`, `ink2`, `ink3`, `rentText`, `daycareText`, `taxText`, `leftText`, `negative`, `warning`) pass **≥ 4.5:1** on `deep` (`#050E1D`), `base` (`#0A1D38`), and `lift` (`#143A66`) — lowest pair is `taxText` on `lift` at **5.29:1**.
@@ -86,7 +91,7 @@ All **10 video cities** match `payranked-video4/data/final_table.json` and `data
   - Mouse click on custom city Nashville: copied exact 165-char string.
   - Touch tap (`locator.tap()`) at `375px` mobile emulation: showed `"Copied!"` and copied exact expected string.
 - **Responsive check (no overlap, no cut-off slab labels, no horizontal scroll, all tap targets ≥ 44 px, `inputmode="decimal"` on number inputs):**
-  - `375px` (phone): `scrollWidth = 375/375`, slab reflows to **horizontal stacked bar** (`flex-direction: row`) above vertical breakdown cards — `docs/stills/calc-375.jpg`, `docs/stills/hub-375.jpg`.
+  - `375px` (phone): `scrollWidth = 375/375`, slab reflows to **horizontal stacked bar** (`flex-direction: row`) above vertical breakdown cards, sticky bottom result pill (`calc-375-sticky.jpg`) hides when hero is in view and flips arrow (`↓`/`↑`) — `docs/stills/calc-375.jpg`, `docs/stills/calc-375-sticky.jpg`, `docs/stills/hub-375.jpg`.
   - `768px` (tablet portrait): `scrollWidth = 768/768`, 2-column numeric input grid + **vertical lit slab column** (`flex-direction: column`) beside rows — `docs/stills/calc-768.jpg`.
   - `1024px` (tablet landscape): `scrollWidth = 1024/1024`, 2-column fluid calculator grid + vertical slab column — `docs/stills/calc-1024.jpg`.
   - `1440px` (desktop): `scrollWidth = 1440/1440`, spacious 2-column grid + vertical slab column — `docs/stills/calc-1440.jpg`, `docs/stills/calc-custom-city-1440.jpg`, `docs/stills/hub-1440.jpg`.

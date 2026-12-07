@@ -3,7 +3,7 @@
  * Pulls wording strictly from `config.resultShareTemplate` (and optional `resultShareTemplateGross`).
  * Plain, comment-friendly output — no HTML, no markdown, no network calls, no stored data.
  */
-import { formatUsd, roundHalfAway } from './engine.js';
+import { formatRatePct, formatUsd, roundHalfAway } from './engine.js';
 
 /**
  * Resolve the active display city name and mode from location state.
@@ -82,9 +82,13 @@ export const buildShareText = (config, evaluation, locationState = {}) => {
     : `${absPrimaryFmt} left`;
 
   const taxVal = roundHalfAway(Number(outputs.tax ?? 0));
-  const taxFormatted = taxVal < 0
+  const taxBase = taxVal < 0
     ? `${formatUsd(Math.abs(taxVal), { asciiMinus: true })} net refund`
     : formatUsd(taxVal, { asciiMinus: true });
+  const hasState = Boolean(outputs.includeTax && Number(outputs.stateTaxPct) > 0);
+  const taxFormatted = hasState
+    ? `${taxBase}, incl. ${formatRatePct(outputs.stateTaxPct)}% state`
+    : taxBase;
 
   const tokens = {
     city: loc.cityToken,
@@ -102,9 +106,13 @@ export const buildShareText = (config, evaluation, locationState = {}) => {
   for (const def of config.inputs ?? []) {
     const val = clean[def.id];
     if (typeof val === 'number') {
-      tokens[def.id] = def.prefix === '$'
-        ? formatUsd(val, { asciiMinus: true })
-        : `${Math.round(val).toLocaleString('en-US')}`;
+      if (def.prefix === '$') {
+        tokens[def.id] = formatUsd(val, { asciiMinus: true });
+      } else if (def.suffix === '%') {
+        tokens[def.id] = `${formatRatePct(val)}%`;
+      } else {
+        tokens[def.id] = `${Math.round(val).toLocaleString('en-US')}`;
+      }
     } else if (typeof val === 'boolean') {
       tokens[def.id] = val ? (def.onLabel || 'yes') : (def.offLabel || 'no');
     }

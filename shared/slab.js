@@ -12,7 +12,7 @@ import {
   iosSpring,
   prefersReducedMotion,
 } from './tokens.js';
-import { formatUsd, roundHalfAway } from './engine.js';
+import { formatRatePct, formatUsd, roundHalfAway } from './engine.js';
 
 /**
  * Mechanical odometer digit roller ported from kit/src/kit/text/NumberText.tsx.
@@ -430,8 +430,13 @@ export class SlabColumn {
         roller.setTarget(Math.abs(band.value), { immediate: reduce });
       } else {
         ref.nameEl.textContent = band.label;
-        if (band.role === 'tax' && outputs.hasFedRefund) {
+        if (band.role === 'tax' && outputs.hasFedRefund && outputs.hasStateTax) {
+          ref.subEl.textContent = `Incl. ${formatUsd(Math.abs(outputs.fedTaxAnnual))}/yr refund + ${formatRatePct(outputs.stateTaxPct)}% state est.`;
+        } else if (band.role === 'tax' && outputs.hasFedRefund) {
           ref.subEl.textContent = `Includes ${formatUsd(Math.abs(outputs.fedTaxAnnual))}/yr credit refund`;
+        } else if (band.role === 'tax' && outputs.hasStateTax) {
+          const ficaStr = typeof outputs.payrollRatePct === 'number' ? `${formatRatePct(outputs.payrollRatePct)}% payroll` : 'payroll';
+          ref.subEl.textContent = `Fed + ${ficaStr} + ${formatRatePct(outputs.stateTaxPct)}% state est.`;
         } else if (band.role === 'daycare' && typeof outputs.daycarePctOfRent === 'number' && Number.isFinite(outputs.daycarePctOfRent)) {
           ref.subEl.textContent = `${Math.round(outputs.daycarePctOfRent)}% of rent`;
         } else if (band.role === 'left') {

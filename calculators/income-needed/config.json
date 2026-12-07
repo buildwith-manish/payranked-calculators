@@ -4,6 +4,7 @@
   "eyebrow": "Childcare & Housing",
   "videoTitle": "Two Kids in Daycare Cost More Than Rent in 9 of 10 US Cities",
   "videoUrl": "",
+  "videoMethodologyUrl": "",
   "hookLine": "Pick one of the video's 10 cities, type your own city, or enter raw numbers to see what's actually left a month — and what you'd need to earn so rent plus daycare is half your gross paycheck.",
   "basis": "gross",
   "formulaVersion": "v1",
@@ -15,6 +16,9 @@
   "quickFillLabel": "Quick-fill from the video's 10 cities",
   "defaultCityId": "washington",
   "comparisonCityId": "washington",
+  "showCityRanking": true,
+  "showMathBreakdown": true,
+  "allowCityCompare": true,
   "inputs": [
     {
       "id": "income",
@@ -26,6 +30,11 @@
       "step": 1000,
       "prefix": "$",
       "suffix": "/yr",
+      "slider": {
+        "min": 20000,
+        "max": 250000,
+        "step": 1000
+      },
       "maxMessage": "Enter up to $435,000/yr — the video's tax brackets stop at $403,550 taxable income. Preview uses $435,000.",
       "hint": "Before taxes. Video defaults use median income of renter households with a child under 6.",
       "quickFillSource": "income"
@@ -40,6 +49,11 @@
       "step": 50,
       "prefix": "$",
       "suffix": "/mo",
+      "slider": {
+        "min": 0,
+        "max": 6000,
+        "step": 25
+      },
       "hint": "Median gross rent from Census ACS 2025, or type your own rent or mortgage.",
       "quickFillSource": "rent"
     },
@@ -53,6 +67,11 @@
       "step": 50,
       "prefix": "$",
       "suffix": "/mo",
+      "slider": {
+        "min": 0,
+        "max": 7000,
+        "step": 25
+      },
       "hint": "Video defaults cover an infant plus a preschooler in center care (2025 estimate). Always editable.",
       "quickFillSource": "daycare"
     },
@@ -75,6 +94,27 @@
       "offLabel": "Before tax (gross)",
       "fullWidth": true,
       "hint": "Toggles the tax band on what's left. The 50% income-needed headline always stays on gross pay."
+    },
+    {
+      "id": "stateTaxPct",
+      "label": "State & local effective tax",
+      "type": "number",
+      "default": 0,
+      "min": 0,
+      "max": 15,
+      "step": 0.5,
+      "suffix": "%",
+      "optional": true,
+      "badge": "Video: 0%",
+      "dimWhenOff": "afterTax",
+      "dimNote": "Excluded while viewing before-tax (gross) money left.",
+      "fullWidth": true,
+      "slider": {
+        "min": 0,
+        "max": 15,
+        "step": 0.5
+      },
+      "hint": "Enter your own effective state/local rate estimate to layer onto take-home pay. Leave at 0% to match the video exactly."
     }
   ],
   "cities": [
@@ -179,7 +219,8 @@
         "rent": "rent",
         "daycare": "daycare",
         "kids": "kids",
-        "includeTax": "afterTax"
+        "includeTax": "afterTax",
+        "stateTaxPct": "stateTaxPct"
       }
     }
   },
