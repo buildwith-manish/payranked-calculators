@@ -10,7 +10,7 @@ export const roundHalfAway = (n) => {
   return Math.sign(n) * Math.round(Math.abs(n));
 };
 
-/** Round to the nearest increment (e.g. step = 100 rounds 159408 -> 159400). */
+/** Round to the nearest increment (e.g. step = 100 rounds 12348 -> 12300). */
 export const roundToStep = (n, step) => {
   if (!Number.isFinite(n)) return 0;
   if (!step || step <= 0) return roundHalfAway(n);

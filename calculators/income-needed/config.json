@@ -10,7 +10,7 @@
   "asOfDate": "2026-12-05",
   "shareUrl": "payranked.is-a.dev/income-needed",
   "allowCustomCity": true,
-  "customCityLabel": "Or enter your own city (e.g. Nashville)",
+  "customCityLabel": "Or enter your own city",
   "customCityFallback": "my numbers",
   "quickFillLabel": "Quick-fill from the video's 10 cities",
   "defaultCityId": "washington",

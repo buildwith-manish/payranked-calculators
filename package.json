@@ -1,15 +1,12 @@
 {
   "name": "payranked-calculators",
   "version": "1.0.0",
-  "main": "index.js",
+  "private": true,
+  "type": "module",
+  "description": "Reusable static, backend-free calculators for the PayRanked video series.",
   "scripts": {
-    "test": "echo \"Error: no test specified\" && exit 1"
+    "test": "node scripts/check.mjs",
+    "check": "node scripts/check.mjs"
   },
-  "keywords": [],
-  "author": "",
-  "license": "ISC",
-  "description": "",
-  "devDependencies": {
-    "playwright": "^1.65.2"
-  }
+  "license": "ISC"
 }

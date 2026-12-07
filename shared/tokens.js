@@ -1,7 +1,7 @@
 /**
  * Design tokens, colour helpers, optical tracking, and spring motion primitives.
  * Ported directly from ios-motion-kit (midnight theme, look.ts, typeScale.ts, ios.ts, NumberText.tsx)
- * and payranked-video4 (src/lookdev/palette.ts, src/redesign/tokens.ts).
+ * and the PayRanked series redesign palette.
  * Pure ES module — safe in both browser and Node CI checks.
  */
 

@@ -1088,14 +1088,27 @@ export const renderCalculator = (root, config) => {
         const cmpVal = cmp.result.outputs.moneyLeft;
         const diff = primaryVal - cmpVal;
         const rankInfo = countCitiesBelow(config, primaryVal, out.includeTax);
-        const rankSuffix = rankInfo
-          ? ` More left than ${rankInfo.fewer} of the ${rankInfo.total} video cities.`
-          : '';
+        let rankSuffix = '';
+        if (rankInfo) {
+          if (rankInfo.fewer === 0) {
+            rankSuffix = ` Least money left vs. the ${rankInfo.total} video cities.`;
+          } else if (rankInfo.fewer === rankInfo.total) {
+            rankSuffix = ` More left than all ${rankInfo.total} video cities.`;
+          } else {
+            rankSuffix = ` More left than ${rankInfo.fewer} of the ${rankInfo.total} video cities.`;
+          }
+        }
 
         compareLine.hidden = false;
         compareLine.innerHTML = '';
         if (activePreset && !state.location.edited && activePreset.id === cmp.city.id) {
-          compareLine.textContent = `Comparing against itself: ${cmp.city.name} is the video baseline (${formatUsd(cmpVal)}/mo left).${rankSuffix}`;
+          const stronger = document.createElement('strong');
+          stronger.textContent = `${cmp.city.name}`;
+          compareLine.append(
+            document.createTextNode('Video comparison baseline: '),
+            stronger,
+            document.createTextNode(` (${formatUsd(cmpVal)}/mo left).${rankSuffix}`),
+          );
         } else if (diff === 0) {
           compareLine.textContent = `Matches ${cmp.city.name} (${formatUsd(cmpVal)}/mo left).${rankSuffix}`;
         } else {
