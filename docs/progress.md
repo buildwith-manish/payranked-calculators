@@ -142,3 +142,7 @@ No Cloudflare API token or Wrangler session exists in this sandbox, so deploymen
    - Update `shareUrl` in `calculators/income-needed/config.json` (and `_redirects` notes)
    - Update `videoUrl` and `commentUrl` (`https://www.youtube.com/watch?v=VIDEO_ID&lc=COMMENT_ID`) once the YouTube video is published to activate **`Watch this video`** and **`Copy & open comments ↗`**
    - Re-run `npm test` and push the final Step 7 commit.
+
+## Deployment (Cloudflare Workers Builds)
+- Project `payranked-calculators` (Cloudflare Workers & Pages) is connected to this repo, production branch `main`. Build command: none. Deploy command: `npx wrangler deploy`. Root directory: `/`.
+- A push to `main` should create a build in the project's Deployments tab within a minute. If it does not, check that the Cloudflare Workers & Pages GitHub app has access to this repo (GitHub account Settings, Applications).
