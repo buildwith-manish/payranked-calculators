@@ -146,3 +146,5 @@ No Cloudflare API token or Wrangler session exists in this sandbox, so deploymen
 ## Deployment (Cloudflare Workers Builds)
 - Project `payranked-calculators` (Cloudflare Workers & Pages) is connected to this repo, production branch `main`. Build command: none. Deploy command: `npx wrangler deploy`. Root directory: `/`.
 - A push to `main` should create a build in the project's Deployments tab within a minute. If it does not, check that the Cloudflare Workers & Pages GitHub app has access to this repo (GitHub account Settings, Applications).
+
+- Deploy check: the Cloudflare repo connection was re-created on 2026-12-10; this commit tests that a push to main starts a build.
